@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fenster zur Welt – Demo</title>
+<link rel="stylesheet" href="MMM-WorldWindow.css">
+<style>
+body{margin:0;background:#000;color:#aaa;font:300 16px/1.4 "Roboto Condensed",system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:36px;justify-content:center;padding:24px 16px}
+.bright{color:#fff}.ww-pane{width:min(420px,calc(100vw - 32px));aspect-ratio:420/520}
+form{width:min(320px,100%);display:grid;gap:18px;align-content:start}label{display:grid;gap:6px}
+select,button{font:inherit;padding:9px;background:#181818;color:#eee;border:1px solid #444;border-radius:6px}input{width:100%;accent-color:#e8b46a}p{margin:0;font-size:14px;color:#999}
+</style></head><body>
+<div class="ww"><div class="ww-pane ww-window"><canvas class="ww-canvas"></canvas></div><div class="ww-caption"><div class="ww-name bright"></div><div class="ww-info"></div></div></div>
+<form onsubmit="return false"><label>Ort<select id="place"></select></label>
+<label><span>Ortszeit: <b id="tl" class="bright"></b></span><input id="time" type="range" min="0" max="1439"></label>
+<label>Wetter (simuliert)<select id="wx"><option value="1,25,8">heiter</option><option value="0,0,5">klar</option><option value="3,100,15">bedeckt</option><option value="45,80,3">Nebel</option><option value="63,95,25">Regen</option><option value="73,95,15">Schnee</option><option value="95,100,35">Gewitter</option></select></label>
+<label>Rahmen<select id="fr"><option value="window">Fenster</option><option value="simple">schlicht</option><option value="soft">weich</option></select></label>
+<button id="day" type="button">Ganzen Tag abspielen</button><button id="nowb" type="button">Jetzt</button>
+<p>Sonne und Mond sind für Ort und Datum berechnet. Das Wetter wählst du hier selbst; auf dem Spiegel kommt es live.</p></form>
+<script src="lib/astro.js"></script><script src="lib/places.js"></script><script src="lib/scene.js"></script>
+<script>
+const $=q=>document.querySelector(q),P=WorldWindowPlaces,q=new URLSearchParams(location.search);let shift=0,play=null;
+const now=()=>Date.now()+shift,s=new WorldWindowScene($("canvas"),{width:420,height:520,fps:24,now});
+P.places.forEach(p=>$("#place").add(new Option(p.name.de,p.id)));
+const cur=()=>P.places.find(p=>p.id===$("#place").value),mins=()=>{const[h,m]=new Intl.DateTimeFormat("en-GB",{timeZone:cur().tz,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(now()).split(":");return h*60+ +m};
+function cap(){const m=mins(),t=String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");$("#tl").textContent=t;if(document.activeElement!==$("#time")||play)$("#time").value=m;$(".ww-name").textContent=cur().name.de;$(".ww-info").textContent=t+" · "+P.weatherText(+$("#wx").value.split(",")[0],"de")}
+function upd(){const[code,cloud,wind]=$("#wx").value.split(",").map(Number);s.setPlace(cur());s.setWeather({code,cloud,wind});$(".ww-pane").className="ww-pane ww-"+$("#fr").value;cap()}
+function setM(m){shift+=(m-mins())*60000;cap()}
+function stop(){clearInterval(play);play=null;$("#day").textContent="Ganzen Tag abspielen"}
+$("#time").oninput=e=>{stop();setM(+e.target.value)};["#place","#wx","#fr"].forEach(i=>$(i).onchange=upd);
+$("#day").onclick=()=>{if(play)return stop();$("#day").textContent="Stopp";play=setInterval(()=>{shift+=4*60000;cap()},80)};
+$("#nowb").onclick=()=>{stop();shift=0;cap()};
+$("#place").value=q.get("p")||P.pick(P.places,Math.floor(Date.now()/864e5)).id;if(q.get("w"))$("#wx").value=q.get("w");upd();if(q.get("m"))setM(+q.get("m"));
+setInterval(cap,1000);s.start();
+</script></body></html>

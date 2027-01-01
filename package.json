@@ -1,0 +1,8 @@
+{
+  "name": "mmm-worldwindow",
+  "version": "0.1.0",
+  "description": "A MagicMirror² window that looks out on another place in the world, with its real sun, moon and weather",
+  "main": "MMM-WorldWindow.js",
+  "license": "MIT",
+  "engines": { "node": ">=18" }
+}
